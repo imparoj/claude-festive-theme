@@ -1,0 +1,5 @@
+{
+  "name": "claude-festive-theme",
+  "owner": { "name": "imparoj" },
+  "plugins": [{ "name": "festive", "source": "./" }]
+}
