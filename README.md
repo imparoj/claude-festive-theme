@@ -1,8 +1,10 @@
 # 🎄 Festive Theme for Claude Code
 
-**A holiday look for Claude Code.** It replaces the plain app background with a moonlit winter night: snow falling at three depths, a Christmas tree with twinkling lights, and Santa's sleigh crossing the moon. Pine-green and cranberry colors run through the whole interface, in both light and dark mode. Switch scenes anytime with `/backdrop`.
+**A holiday look for Claude Code that follows the calendar.** It replaces the plain app background with an animated scene for whichever holiday or season is coming up: Christmas in December, fireworks for New Year's, lanterns for Lunar New Year, and so on through the year. The Christmas scene has snow falling at three depths, a tree with twinkling lights, and Santa's sleigh crossing the moon. The colors of the whole interface follow along. Switch scenes anytime with `/backdrop`.
 
-**[⬇️ Download festive.plugin](https://github.com/imparoj/claude-festive-theme/raw/main/dist/festive.plugin)** · [Install from GitHub](#install) · [Choose your background](#choose-your-background)
+New holiday scenes are drawn and published automatically ahead of each holiday. See [How new scenes appear](#how-new-scenes-appear).
+
+**[⬇️ Download festive.plugin](https://github.com/imparoj/claude-festive-theme/raw/main/dist/festive.plugin)** · [Install from GitHub](#install) · [Choose your background](#choose-your-background) · [Scene gallery](#scene-gallery)
 
 ![Santa's sleigh crossing the moon above a lit Christmas tree, with snow falling](docs/preview.gif)
 
@@ -13,7 +15,7 @@
 Claude Code supports **plugins**, small add-ons that change how it looks or behaves. This is a **theme plugin**. Once installed it changes two things:
 
 1. **The colors of the interface.** Surfaces, text, links, buttons and code highlighting are all re-tinted with a holiday palette.
-2. **The background.** Behind the conversation sits an animated winter scene, drawn as lightweight vector art, with no photos or video files.
+2. **The background.** Behind the conversation sits an animated scene for the current holiday or season, drawn as lightweight vector art, with no photos or video files.
 
 It doesn't change how Claude works, what it can access, or anything in your projects. It's purely visual.
 
@@ -28,7 +30,7 @@ It doesn't change how Claude works, what it can access, or anything in your proj
 
 ---
 
-## The scene
+## The Christmas scene
 
 ![The full scene: a large glowing moon with Santa's sleigh silhouetted against it, a decorated Christmas tree with presents on snowy ground, and soft snow falling](docs/hero.png)
 
@@ -45,27 +47,75 @@ The tree and moon sit on the right-hand side, so they stay clear of the conversa
 
 ## Choose your background
 
-Pick a background the same way you'd switch between light and dark mode. Type a command in any session, and it changes right away:
+By default the background follows the calendar (`auto`). You can pick a scene yourself the same way you'd switch between light and dark mode. Type a command in any session, and it changes right away:
 
 | Command | Background |
 | --- | --- |
-| `/backdrop festive` | The full scene: Christmas tree, Santa crossing the moon, and falling snow |
-| `/backdrop snow` | A quieter moonlit night with just the falling snow, stars and hills |
+| `/backdrop auto` | Follow the calendar: the nearest holiday's scene, otherwise the season's |
+| `/backdrop festive` | The Christmas scene: tree, Santa crossing the moon, and falling snow |
+| `/backdrop snow` | A quieter moonlit night with just the falling snow |
+| `/backdrop <scene>` | Any scene in the [gallery](#scene-gallery) |
 | `/backdrop off` | The app's standard look |
-| `/backdrop` | Lists the choices |
+| `/backdrop` | Lists every scene |
 
-![The snow scene: a glowing moon over dark hills and a snowy foreground, with soft snow falling and no tree or sleigh](docs/snow.png)
+### Choosing what new sessions start with
 
-### Choosing the background new sessions start with
+New sessions start with `auto`. To start with something else, set the environment variable `FESTIVE_BACKDROP` to `auto`, `off` or a scene name:
 
-New sessions start with the **festive** scene. To start with a different one, set the environment variable `FESTIVE_BACKDROP` to `festive`, `snow` or `off`:
-
-- **Claude Code cloud sessions:** add `FESTIVE_BACKDROP=snow` (for example) to your cloud environment's environment variables.
+- **Claude Code cloud sessions:** add `FESTIVE_BACKDROP` to your cloud environment's environment variables.
 - **On your own computer:** add it to the `env` block of `~/.claude/settings.json`:
 
   ```json
   { "env": { "FESTIVE_BACKDROP": "snow" } }
   ```
+
+---
+
+## The calendar
+
+Each holiday's scene shows for a few days around it. Christmas runs Dec 1–26, Halloween all of October, and Valentine's Day the week before. When two holidays overlap, the nearer one wins. When no holiday scene is up, the season's scene shows instead.
+
+| Month | Holidays |
+| --- | --- |
+| January | New Year's · Martin Luther King Jr. Day · Lunar New Year (some years) |
+| February | Lunar New Year · Valentine's Day · Presidents' Day · Eid al-Fitr (2028) |
+| March | Holi · St. Patrick's Day · Eid al-Fitr (2027) · Easter (some years) |
+| April | Passover · Easter · Earth Day |
+| May | Cinco de Mayo · Mother's Day · Eid al-Adha · Memorial Day |
+| June | Pride Month · Father's Day · Juneteenth |
+| July | Independence Day |
+| September | Labor Day · Rosh Hashanah (some years) |
+| October | Rosh Hashanah · Indigenous Peoples' Day · Diwali · Halloween |
+| November | Día de los Muertos · Diwali (some years) · Veterans Day · Thanksgiving |
+| December | Hanukkah · Christmas · Kwanzaa · New Year's Eve |
+
+Plus a scene for each season: winter, spring, summer and autumn. Dates follow the Gregorian calendar in UTC. Holidays set by lunar calendars are listed year by year in [`hooks/calendar.ts`](hooks/calendar.ts) and kept at least a year ahead.
+
+---
+
+## Scene gallery
+
+Every scene drawn so far. More arrive ahead of each holiday.
+
+<!-- gallery:start -->
+| Preview | Scene | Command | What it shows |
+| --- | --- | --- | --- |
+| <img src="docs/scenes/festive.png" width="320" alt="Snow falling over a moonlit hillside, a lit Christmas tree, and Santa crossing the moon"> | **Christmas** | `/backdrop festive` | Christmas tree, Santa crossing the moon, and falling snow |
+| <img src="docs/scenes/snow.png" width="320" alt="Snow falling over a quiet moonlit hillside"> | **Winter night** | `/backdrop snow` | a quiet moonlit night with falling snow |
+<!-- gallery:end -->
+
+---
+
+## How new scenes appear
+
+A scheduled Claude session runs on a regular timetable. Each run it:
+
+1. Checks which holidays and seasons are coming up in the next ten weeks, and which have no scene yet.
+2. Draws up to three of them, following the drawing and respect rules in [MAINTAINING.md](MAINTAINING.md).
+3. Runs the compiler, the plugin validator and the tests, renders each new scene, and looks at the renders.
+4. Publishes only what passes, straight to `main`. Every Claude Code session that installs from this repository picks it up.
+
+A scene that fails its checks is dropped, and the season's scene shows instead. The same steps can be followed by hand. See [MAINTAINING.md](MAINTAINING.md).
 
 ---
 
@@ -136,7 +186,7 @@ if command -v claude >/dev/null 2>&1; then
 fi
 ```
 
-If GitHub can't be reached, the session still starts normally, just without the theme. To start sessions with a different background, also set `FESTIVE_BACKDROP` on the environment (see [Choose your background](#choose-your-background)).
+If GitHub can't be reached, the session still starts normally, just without the theme. To start sessions with a fixed background instead of the calendar, also set `FESTIVE_BACKDROP` on the environment (see [Choose your background](#choose-your-background)).
 
 ---
 
@@ -164,9 +214,9 @@ For cloud sessions, also remove the lines above from your environment's setup sc
 
 The whole theme is one small code file, [`hooks/register.tsx`](hooks/register.tsx), plus a color helper.
 
-- When a session starts, the plugin reads `FESTIVE_BACKDROP`, then calls `$.theme.set(...)` with the color palette and the chosen scene.
+- When a session starts, the plugin reads `FESTIVE_BACKDROP`, which defaults to `auto`. For `auto`, it asks the calendar in [`hooks/calendar.ts`](hooks/calendar.ts) for today's scene, then calls `$.theme.set(...)` with that scene and its colors.
 - The `/backdrop` command calls `$.theme.set(...)` again with another scene, or `$.theme.clear()` for the standard look.
-- When the app draws the background, the plugin answers with the scene. Each scene is a single SVG, animated with plain CSS: about 47 KB for festive and 28 KB for snow.
+- When the app draws the background, the plugin answers with the scene. Each scene is a single SVG of up to 60 KB, animated with plain CSS.
 - [`hooks/make-colors.js`](hooks/make-colors.js) turns a handful of chosen colors into the full set the app needs, about 100 per mode, and checks their contrast.
 
 ```
@@ -177,30 +227,35 @@ claude-festive-theme/
 ├── hooks/
 │   ├── hooks.json         # points Claude Code at register.tsx
 │   ├── register.tsx       # the theme: colors, scene choice and /backdrop
-│   ├── scenes.ts          # the scenes, generated by scripts/build-scenes.py
-│   ├── backdrop.test.tsx  # tests: run with `claude plugin test .`
+│   ├── calendar.ts        # holidays, their dates, and which scene shows when
+│   ├── scenes.ts          # every scene, compiled from scenes/ (generated)
+│   ├── *.test.ts(x)       # tests: run with `claude plugin test .`
 │   ├── make-colors.js     # color generator (copied from Claude Code; don't edit)
 │   └── make-colors.d.ts
+├── scenes/<scene>/        # one folder per scene: scene.svg + meta.json
 ├── scripts/
-│   ├── build-scenes.py    # draws the scenes and writes hooks/scenes.ts
-│   └── package.sh         # builds dist/festive.plugin
-├── dist/
-│   └── festive.plugin     # the downloadable plugin
-└── docs/                  # images used in this README
+│   ├── plan.mjs           # what to draw next
+│   ├── compile-scenes.py  # checks scenes and writes hooks/scenes.ts
+│   ├── render.js          # renders scenes to PNG for checking
+│   ├── update-gallery.py  # refreshes the README gallery
+│   ├── package.sh         # builds dist/festive.plugin
+│   └── draw-original-scenes.py  # drew the festive and snow scenes
+├── dist/festive.plugin    # the downloadable plugin (generated)
+├── docs/                  # images used in this README
+├── MAINTAINING.md         # how scenes are added and published
+└── CLAUDE.md              # points Claude sessions at MAINTAINING.md
 ```
 
 ### Making it your own
 
-- **Colors.** Change the hex values passed to `makeColors` near the top of `register.tsx`.
-- **Scenes.** The scenes are drawn by [`scripts/build-scenes.py`](scripts/build-scenes.py). Edit it to recolor the tree, change the speed of the `fly` or `fall` animations, or remove elements you don't want, then rebuild:
+- **Default colors.** Change `DEFAULT_PALETTE` near the top of `hooks/register.tsx`. A scene can bring its own colors through `palette` in its `meta.json`.
+- **Scenes.** Add or edit a folder under `scenes/`. [MAINTAINING.md](MAINTAINING.md) covers the format and the drawing rules.
+- **Holidays.** Add or adjust entries in `HOLIDAYS` in `hooks/calendar.ts`.
 
-  ```bash
-  python3 scripts/build-scenes.py
-  ```
-
-Then check your changes and rebuild the download:
+Then check your changes and rebuild:
 
 ```bash
+python3 scripts/compile-scenes.py
 claude plugin validate .
 claude plugin test .
 bash scripts/package.sh

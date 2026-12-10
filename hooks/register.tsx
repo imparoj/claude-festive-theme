@@ -1,11 +1,12 @@
-import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
+import type { EngineInterface, Register, ThemeColors, ThemeSetArgs } from 'claude-code'
 
+import { pickScene } from './calendar'
 import { makeColors } from './make-colors.js'
-import { FESTIVE_SCENE, SNOW_SCENE } from './scenes'
+import { SCENES } from './scenes'
+import type { Scene, ScenePalette } from './scenes'
 
-// Pine green and cranberry, with gold accents.
-const { theme, problems } = makeColors({
-  label: 'Festive',
+// Pine green and cranberry: the colors of any scene without a palette of its own.
+const DEFAULT_PALETTE = {
   roles: { accent: '#d64541', danger: '#e0594f', success: '#4caf72', warning: '#e6b84a', pro: '#8fb8de' },
   light: {
     gray: {
@@ -32,78 +33,131 @@ const { theme, problems } = makeColors({
       },
     },
   },
-})
-
-// The backdrops /backdrop can switch between. "off" is the app's standard look.
-const SCENES = {
-  festive: { svg: FESTIVE_SCENE, alt: 'Snow falling over a moonlit hillside, a lit Christmas tree, and Santa crossing the moon' },
-  snow: { svg: SNOW_SCENE, alt: 'Snow falling over a quiet moonlit hillside' },
-} as const
-
-type Choice = keyof typeof SCENES | 'off'
-
-const CHOICES: readonly Choice[] = ['festive', 'snow', 'off']
-
-const DESCRIPTIONS: Record<Choice, string> = {
-  festive: 'Christmas tree, Santa crossing the moon, and falling snow',
-  snow: 'a quiet moonlit night with falling snow',
-  off: "the app's standard look",
 }
 
-const DEFAULT_CHOICE: Choice = 'festive'
+const DEFAULT_COLORS = makeColors({ label: 'Festive', ...DEFAULT_PALETTE }).theme
+const colorCache = new Map<string, ThemeColors>()
+
+/** The scene's own palette, or the default when it has none or Desktop would not paint it. */
+function colorsFor(scene: string, palette: ScenePalette | undefined): ThemeColors {
+  if (palette === undefined) {
+    return DEFAULT_COLORS
+  }
+  const cached = colorCache.get(scene)
+
+  if (cached !== undefined) {
+    return cached
+  }
+  let colors = DEFAULT_COLORS
+
+  try {
+    const made = makeColors({ ...(palette as object), label: scene } as Parameters<typeof makeColors>[0])
+
+    if (!made.problems.some(line => line.startsWith("Desktop won't paint"))) {
+      colors = made.theme
+    }
+  } catch {
+    // A palette makeColors cannot use falls back to the default colors.
+  }
+  colorCache.set(scene, colors)
+
+  return colors
+}
+
+const AVAILABLE: ReadonlySet<string> = new Set(Object.keys(SCENES))
+
+/** The scene of that name, or undefined for any name scenes/ does not hold. */
+function sceneOf(name: string): Scene | undefined {
+  return AVAILABLE.has(name) ? SCENES[name] : undefined
+}
+
+/** The palette's dark page color, which tints the veil over the scene. */
+function tintOf(palette: ScenePalette | undefined): string {
+  const dark = (palette as { dark?: { gray?: { anchors?: Record<string, unknown> } } } | undefined)?.dark
+  const page = dark?.gray?.anchors?.['surface-0']
+
+  return typeof page === 'string' && /^#[0-9a-fA-F]{6}$/.test(page) ? page : '#0f241c'
+}
+
+function look(scene: string): ThemeSetArgs {
+  const palette = sceneOf(scene)?.palette
+
+  return {
+    colors: colorsFor(scene, palette),
+    backdrop: { scene, glass: { blur: 2, tint: tintOf(palette), opacity: 0.35 } },
+  }
+}
+
+/** What a session shows: `auto` follows the calendar, `off` is the standard look. */
+type Choice = { kind: 'auto' } | { kind: 'off' } | { kind: 'scene'; scene: string }
 
 function parseChoice(text: string | undefined): Choice | undefined {
   const word = (text ?? '').trim().toLowerCase()
 
-  return CHOICES.find(choice => choice === word)
-}
-
-function look(scene: keyof typeof SCENES): ThemeSetArgs {
-  return {
-    colors: theme,
-    backdrop: { scene, glass: { blur: 2, tint: '#0f241c', opacity: 0.35 } },
+  if (word === 'auto') {
+    return { kind: 'auto' }
   }
+  if (word === 'off') {
+    return { kind: 'off' }
+  }
+  if (AVAILABLE.has(word)) {
+    return { kind: 'scene', scene: word }
+  }
+
+  return undefined
 }
 
-async function apply($: EngineInterface, choice: Choice): Promise<void> {
-  if (choice === 'off') {
+/** Applies the choice; answers what now shows, in words. */
+async function apply($: EngineInterface, choice: Choice): Promise<string> {
+  let scene: string | undefined
+  let why = ''
+
+  if (choice.kind === 'scene') {
+    scene = choice.scene
+  } else if (choice.kind === 'auto') {
+    const pick = pickScene(await $.clock.now(), AVAILABLE)
+
+    scene = pick?.scene
+    why = pick?.holiday ? ` for ${pick.holiday.name}` : pick?.season ? ` for ${pick.season}` : ''
+  }
+  if (scene === undefined) {
     await $.theme.clear()
 
-    return
+    return choice.kind === 'auto' ? "the app's standard look (no scene for today yet)" : "the app's standard look"
   }
-  const set = await $.theme.set(look(choice))
+  const set = await $.theme.set(look(scene))
 
   if (!set.isDrawn) {
     $.ui.status(set.reason)
   }
+
+  return `${scene}${why}: ${sceneOf(scene)?.description ?? ''}`
 }
 
-const USAGE = [
-  'Usage: /backdrop festive | snow | off',
-  ...CHOICES.map(choice => `  ${choice}: ${DESCRIPTIONS[choice]}`),
-  'Set FESTIVE_BACKDROP on your environment to choose the one new sessions start with.',
-].join('\n')
+function usage(): string {
+  const names = Object.keys(SCENES).sort()
+
+  return [
+    'Usage: /backdrop auto | off | <scene>',
+    "  auto: follow the calendar (holidays and seasons)",
+    "  off: the app's standard look",
+    ...names.map(name => `  ${name}: ${sceneOf(name)?.description ?? ''}`),
+    'Set FESTIVE_BACKDROP on your environment to choose what new sessions start with (default: auto).',
+  ].join('\n')
+}
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    // While you build: the line that would stop Desktop painting this look.
-    const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
-
-    if (unpainted !== undefined) {
-      $.ui.toast(unpainted)
-    }
-
     await $.command.register({
       name: 'backdrop',
-      description: 'Switch the background: festive, snow or off',
-      argumentHint: 'festive | snow | off',
+      description: 'Switch the background: auto (follows holidays), off, or a scene',
+      argumentHint: 'auto | off | <scene>',
     })
 
-    // New sessions start with the environment's choice, else the festive scene.
-    const configured = await $.env.get('FESTIVE_BACKDROP')
-    const choice = parseChoice(configured) ?? DEFAULT_CHOICE
+    // New sessions start with the environment's choice, else the calendar.
+    const choice = parseChoice(await $.env.get('FESTIVE_BACKDROP')) ?? { kind: 'auto' }
 
-    if (choice !== 'off') {
+    if (choice.kind !== 'off') {
       await apply($, choice)
     }
 
@@ -114,18 +168,17 @@ export const register: Register = on => {
     const choice = parseChoice(e.args)
 
     if (choice === undefined) {
-      return { text: USAGE }
+      return { text: usage() }
     }
-    await apply($, choice)
 
-    return { text: `Background set to ${choice}: ${DESCRIPTIONS[choice]}.` }
+    return { text: `Background set to ${await apply($, choice)}.` }
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') {
       return next(e)
     }
-    const scene = e.props.scene === 'snow' ? SCENES.snow : e.props.scene === 'festive' ? SCENES.festive : undefined
+    const scene = sceneOf(e.props.scene)
 
     if (scene === undefined) {
       return next(e)
