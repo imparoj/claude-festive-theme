@@ -1,6 +1,6 @@
 {
   "name": "festive",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A holiday theme for Claude Code: pine-green and cranberry colors with animated holiday backdrops. Follows the holiday calendar; switch scenes with /backdrop.",
   "author": { "name": "imparoj" },
   "homepage": "https://github.com/imparoj/claude-festive-theme",

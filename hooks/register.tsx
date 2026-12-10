@@ -1,6 +1,7 @@
 import type { EngineInterface, Register, ThemeColors, ThemeSetArgs } from 'claude-code'
 
 import { pickScene } from './calendar'
+import { localHour, parseOffset, tinted } from './daylight'
 import { makeColors } from './make-colors.js'
 import { SCENES } from './scenes'
 import type { Scene, ScenePalette } from './scenes'
@@ -115,7 +116,8 @@ async function apply($: EngineInterface, choice: Choice): Promise<string> {
   if (choice.kind === 'scene') {
     scene = choice.scene
   } else if (choice.kind === 'auto') {
-    const pick = pickScene(await $.clock.now(), AVAILABLE)
+    const hemisphere = (await $.env.get('FESTIVE_HEMISPHERE'))?.trim().toLowerCase() === 'south' ? 'south' : 'north'
+    const pick = pickScene(await $.clock.now(), AVAILABLE, hemisphere)
 
     scene = pick?.scene
     why = pick?.holiday ? ` for ${pick.holiday.name}` : pick?.season ? ` for ${pick.season}` : ''
@@ -142,7 +144,9 @@ function usage(): string {
     "  auto: follow the calendar (holidays and seasons)",
     "  off: the app's standard look",
     ...names.map(name => `  ${name}: ${sceneOf(name)?.description ?? ''}`),
-    'Set FESTIVE_BACKDROP on your environment to choose what new sessions start with (default: auto).',
+    'Environment settings: FESTIVE_BACKDROP (what new sessions start with; default auto),',
+    '  FESTIVE_UTC_OFFSET (your hours from UTC, such as -5, to tint scenes by the time of day),',
+    '  FESTIVE_HEMISPHERE (south, to flip the seasons).',
   ].join('\n')
 }
 
@@ -174,7 +178,7 @@ export const register: Register = on => {
     return { text: `Background set to ${await apply($, choice)}.` }
   })
 
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') {
       return next(e)
     }
@@ -183,8 +187,11 @@ export const register: Register = on => {
     if (scene === undefined) {
       return next(e)
     }
+    // With a UTC offset set, tint the scene by the person's time of day.
+    const offset = parseOffset(await $.env.get('FESTIVE_UTC_OFFSET'))
+    const source = offset === undefined ? scene.svg : tinted(scene.svg, localHour(await $.clock.now(), offset))
     const { Svg } = $.ui.resolve(e)
 
-    return <Svg source={scene.svg} alt={scene.alt} isInteractive />
+    return <Svg source={source} alt={scene.alt} isInteractive />
   })
 }

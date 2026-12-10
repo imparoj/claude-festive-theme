@@ -168,8 +168,13 @@ export type Pick = { scene: string; holiday?: Holiday; season?: string }
 /**
  * The scene for the day holding `epochMs`, from the scenes that exist.
  * Undefined when neither a holiday nor the season has one: the standard look.
+ * `hemisphere` shifts the seasons by half a year; holidays are unaffected.
  */
-export function pickScene(epochMs: number, available: ReadonlySet<string>): Pick | undefined {
+export function pickScene(
+  epochMs: number,
+  available: ReadonlySet<string>,
+  hemisphere: 'north' | 'south' = 'north',
+): Pick | undefined {
   const today = Math.floor(epochMs / MS_PER_DAY)
   const date = new Date(epochMs)
   const year = date.getUTCFullYear()
@@ -196,7 +201,8 @@ export function pickScene(epochMs: number, available: ReadonlySet<string>): Pick
   if (best !== undefined) {
     return { scene: best.holiday.scene, holiday: best.holiday }
   }
-  const month = date.getUTCMonth() + 1
+  // The seasons are the northern hemisphere's; the south is half a year behind.
+  const month = ((date.getUTCMonth() + (hemisphere === 'south' ? 6 : 0)) % 12) + 1
   const season = SEASONS.find(s => s.months.includes(month))
 
   if (season === undefined) {

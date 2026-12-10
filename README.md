@@ -69,6 +69,17 @@ New sessions start with `auto`. To start with something else, set the environmen
   { "env": { "FESTIVE_BACKDROP": "snow" } }
   ```
 
+### Time of day and hemisphere
+
+Two optional settings, set the same way as `FESTIVE_BACKDROP`:
+
+| Setting | Example | What it does |
+| --- | --- | --- |
+| `FESTIVE_UTC_OFFSET` | `-5` | Your hours from UTC. The scene is tinted for your time of day: darker late at night, a warm glow along the bottom at dawn and dusk, and a slight lift at midday. The change is smooth, with no sudden jumps. Without this setting there is no tint, because cloud sessions run on UTC and can't know your timezone. |
+| `FESTIVE_HEMISPHERE` | `south` | Flips the seasons for the southern hemisphere, so January shows summer. Holidays are unaffected. |
+
+The tint is applied when the background is drawn, so it updates the next time the background redraws, such as in a new session or after `/backdrop`.
+
 ---
 
 ## The calendar
@@ -216,7 +227,7 @@ The whole theme is one small code file, [`hooks/register.tsx`](hooks/register.ts
 
 - When a session starts, the plugin reads `FESTIVE_BACKDROP`, which defaults to `auto`. For `auto`, it asks the calendar in [`hooks/calendar.ts`](hooks/calendar.ts) for today's scene, then calls `$.theme.set(...)` with that scene and its colors.
 - The `/backdrop` command calls `$.theme.set(...)` again with another scene, or `$.theme.clear()` for the standard look.
-- When the app draws the background, the plugin answers with the scene. Each scene is a single SVG of up to 60 KB, animated with plain CSS.
+- When the app draws the background, the plugin answers with the scene. Each scene is a single SVG of up to 60 KB, animated with plain CSS. With `FESTIVE_UTC_OFFSET` set, [`hooks/daylight.ts`](hooks/daylight.ts) first adds a tint layer for the time of day.
 - [`hooks/make-colors.js`](hooks/make-colors.js) turns a handful of chosen colors into the full set the app needs, about 100 per mode, and checks their contrast.
 
 ```
@@ -228,6 +239,7 @@ claude-festive-theme/
 │   ├── hooks.json         # points Claude Code at register.tsx
 │   ├── register.tsx       # the theme: colors, scene choice and /backdrop
 │   ├── calendar.ts        # holidays, their dates, and which scene shows when
+│   ├── daylight.ts        # time-of-day tint laid over the scene
 │   ├── scenes.ts          # every scene, compiled from scenes/ (generated)
 │   ├── *.test.ts(x)       # tests: run with `claude plugin test .`
 │   ├── make-colors.js     # color generator (copied from Claude Code; don't edit)
