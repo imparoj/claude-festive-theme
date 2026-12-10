@@ -1,1 +1,9 @@
-{ "name": "festive", "version": "0.1.0", "description": "A festive holiday theme: pine-green and cranberry with gently falling snow." }
+{
+  "name": "festive",
+  "version": "0.1.1",
+  "description": "A holiday theme for Claude Code: pine-green and cranberry colors with a moonlit, snowy backdrop, a lit Christmas tree, and Santa's sleigh crossing the moon.",
+  "author": { "name": "imparoj" },
+  "homepage": "https://github.com/imparoj/claude-festive-theme",
+  "repository": "https://github.com/imparoj/claude-festive-theme",
+  "keywords": ["theme", "christmas", "holiday", "festive", "snow", "backdrop"]
+}

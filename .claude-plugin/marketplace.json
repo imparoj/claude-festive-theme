@@ -1,5 +1,12 @@
 {
   "name": "claude-festive-theme",
   "owner": { "name": "imparoj" },
-  "plugins": [{ "name": "festive", "source": "./" }]
+  "description": "A festive holiday theme for Claude Code in the Claude desktop and mobile apps.",
+  "plugins": [
+    {
+      "name": "festive",
+      "source": "./",
+      "description": "Pine-green and cranberry colors with a moonlit, snowy backdrop, a lit Christmas tree, and Santa's sleigh crossing the moon."
+    }
+  ]
 }
