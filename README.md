@@ -1,6 +1,8 @@
 # 🎄 Festive Theme for Claude Code
 
-**A holiday look for Claude Code.** It replaces the plain app background with a moonlit winter night: snow falling at three depths, a Christmas tree with twinkling lights, and Santa's sleigh crossing the moon. Pine-green and cranberry colors run through the whole interface, in both light and dark mode.
+**A holiday look for Claude Code.** It replaces the plain app background with a moonlit winter night: snow falling at three depths, a Christmas tree with twinkling lights, and Santa's sleigh crossing the moon. Pine-green and cranberry colors run through the whole interface, in both light and dark mode. Switch scenes anytime with `/backdrop`.
+
+**[⬇️ Download festive.plugin](https://github.com/imparoj/claude-festive-theme/raw/main/dist/festive.plugin)** · [Install from GitHub](#install) · [Choose your background](#choose-your-background)
 
 ![Santa's sleigh crossing the moon above a lit Christmas tree, with snow falling](docs/preview.gif)
 
@@ -41,6 +43,32 @@ The tree and moon sit on the right-hand side, so they stay clear of the conversa
 
 ---
 
+## Choose your background
+
+Pick a background the same way you'd switch between light and dark mode. Type a command in any session, and it changes right away:
+
+| Command | Background |
+| --- | --- |
+| `/backdrop festive` | The full scene: Christmas tree, Santa crossing the moon, and falling snow |
+| `/backdrop snow` | A quieter moonlit night with just the falling snow, stars and hills |
+| `/backdrop off` | The app's standard look |
+| `/backdrop` | Lists the choices |
+
+![The snow scene: a glowing moon over dark hills and a snowy foreground, with soft snow falling and no tree or sleigh](docs/snow.png)
+
+### Choosing the background new sessions start with
+
+New sessions start with the **festive** scene. To start with a different one, set the environment variable `FESTIVE_BACKDROP` to `festive`, `snow` or `off`:
+
+- **Claude Code cloud sessions:** add `FESTIVE_BACKDROP=snow` (for example) to your cloud environment's environment variables.
+- **On your own computer:** add it to the `env` block of `~/.claude/settings.json`:
+
+  ```json
+  { "env": { "FESTIVE_BACKDROP": "snow" } }
+  ```
+
+---
+
 ## The colors
 
 ![The theme's color palette: dark mode surfaces in deep pine greens with cream text, light mode surfaces in frosted mint with dark green text, and five accent colors: cranberry, red, pine green, gold and frost blue](docs/palette.png)
@@ -54,6 +82,25 @@ The palette is built with Claude Code's design-system color generator. That keep
 ---
 
 ## Install
+
+### Download the plugin file
+
+**[⬇️ festive.plugin](https://github.com/imparoj/claude-festive-theme/raw/main/dist/festive.plugin)** is the whole theme in one file, about 35 KB. It's a zip with the plugin's files inside.
+
+- **In the Claude app:** if your app offers uploading a plugin file, upload `festive.plugin` there.
+- **With Claude Code on your computer:** unzip it into a folder you keep, for example `~/claude-plugins/festive`, then start Claude Code with that folder:
+
+  ```bash
+  claude --plugin-dir ~/claude-plugins/festive
+  ```
+
+  To load it in every session, including ones the desktop app starts, add the folder to the `env` block of `~/.claude/settings.json`:
+
+  ```json
+  { "env": { "CLAUDE_CODE_PLUGIN_DIRS": "~/claude-plugins/festive" } }
+  ```
+
+Installing from GitHub (below) is the easiest way to get updates, because there's no file to keep.
 
 ### In a terminal session
 
@@ -89,13 +136,13 @@ if command -v claude >/dev/null 2>&1; then
 fi
 ```
 
-If GitHub can't be reached, the session still starts normally, just without the theme.
+If GitHub can't be reached, the session still starts normally, just without the theme. To start sessions with a different background, also set `FESTIVE_BACKDROP` on the environment (see [Choose your background](#choose-your-background)).
 
 ---
 
 ## Turning it off
 
-After the holidays, switch back to the standard look by uninstalling it:
+For a single session, type `/backdrop off`. To switch back to the standard look for good, uninstall it:
 
 ```bash
 claude plugin uninstall festive
@@ -117,8 +164,9 @@ For cloud sessions, also remove the lines above from your environment's setup sc
 
 The whole theme is one small code file, [`hooks/register.tsx`](hooks/register.tsx), plus a color helper.
 
-- When a session starts, the plugin calls `$.theme.set(...)` with the color palette and a request for a background scene.
-- When the app draws the background, the plugin answers with the winter scene. The scene is a single SVG, about 47 KB, animated with plain CSS.
+- When a session starts, the plugin reads `FESTIVE_BACKDROP`, then calls `$.theme.set(...)` with the color palette and the chosen scene.
+- The `/backdrop` command calls `$.theme.set(...)` again with another scene, or `$.theme.clear()` for the standard look.
+- When the app draws the background, the plugin answers with the scene. Each scene is a single SVG, animated with plain CSS: about 47 KB for festive and 28 KB for snow.
 - [`hooks/make-colors.js`](hooks/make-colors.js) turns a handful of chosen colors into the full set the app needs, about 100 per mode, and checks their contrast.
 
 ```
@@ -128,19 +176,32 @@ claude-festive-theme/
 │   └── marketplace.json   # lets people install it from this repo
 ├── hooks/
 │   ├── hooks.json         # points Claude Code at register.tsx
-│   ├── register.tsx       # the theme: colors and the winter scene
+│   ├── register.tsx       # the theme: colors, scene choice and /backdrop
+│   ├── scenes.ts          # the scenes, generated by scripts/build-scenes.py
+│   ├── backdrop.test.tsx  # tests: run with `claude plugin test .`
 │   ├── make-colors.js     # color generator (copied from Claude Code; don't edit)
 │   └── make-colors.d.ts
+├── scripts/
+│   ├── build-scenes.py    # draws the scenes and writes hooks/scenes.ts
+│   └── package.sh         # builds dist/festive.plugin
+├── dist/
+│   └── festive.plugin     # the downloadable plugin
 └── docs/                  # images used in this README
 ```
 
 ### Making it your own
 
 - **Colors.** Change the hex values passed to `makeColors` near the top of `register.tsx`.
-- **Scene.** The scene is the `SCENE` string in `register.tsx`. It's ordinary SVG, so you can recolor the tree, change the speed of the `fly` or `fall` animations, or remove elements you don't want.
+- **Scenes.** The scenes are drawn by [`scripts/build-scenes.py`](scripts/build-scenes.py). Edit it to recolor the tree, change the speed of the `fly` or `fall` animations, or remove elements you don't want, then rebuild:
 
-Then check your changes with:
+  ```bash
+  python3 scripts/build-scenes.py
+  ```
+
+Then check your changes and rebuild the download:
 
 ```bash
 claude plugin validate .
+claude plugin test .
+bash scripts/package.sh
 ```
