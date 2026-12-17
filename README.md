@@ -112,7 +112,10 @@ Every scene drawn so far. More arrive ahead of each holiday.
 | Preview | Scene | Command | What it shows |
 | --- | --- | --- | --- |
 | <img src="docs/scenes/festive.png" width="320" alt="Snow falling over a moonlit hillside, a lit Christmas tree, and Santa crossing the moon"> | **Christmas** | `/backdrop festive` | Christmas tree, Santa crossing the moon, and falling snow |
+| <img src="docs/scenes/kwanzaa.png" width="320" alt="A kinara with three red candles, one black and three green, all lit, on a woven mat beside ears of corn and fruit"> | **Kwanzaa** | `/backdrop kwanzaa` | a kinara with seven glowing candles, corn and fruit on a woven mat |
+| <img src="docs/scenes/new-year.png" width="320" alt="Gold, pink and blue fireworks bursting over a night city skyline with lit windows and confetti drifting down"> | **New Year** | `/backdrop new-year` | fireworks bursting over a city skyline |
 | <img src="docs/scenes/snow.png" width="320" alt="Snow falling over a quiet moonlit hillside"> | **Winter night** | `/backdrop snow` | a quiet moonlit night with falling snow |
+| <img src="docs/scenes/winter.png" width="320" alt="Green aurora ribbons over a snowy cabin with glowing windows beside a frozen lake, with snow falling"> | **Winter** | `/backdrop winter` | an aurora over a snowy cabin by a frozen lake |
 <!-- gallery:end -->
 
 ---
