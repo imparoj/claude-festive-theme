@@ -42,7 +42,7 @@ Each scene is a folder named after the scene in `plan.mjs`'s output, for example
 The compiler enforces the ones marked ✱. The rest are up to you, and they matter just as much.
 
 - ✱ The root is `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMax slice">`.
-- ✱ Pure vector. No `<image>`, fonts, links (`href`), scripts, `<foreignObject>`, external or `data:` URLs, CDATA, or event attributes. Keep the scene under 55,000 characters; the compiler refuses over 60,000.
+- ✱ Pure vector. No `<image>`, fonts, links (`href`), scripts, `<foreignObject>`, external or `data:` URLs, CDATA, or event attributes. Keep the scene under 85,000 characters; the compiler refuses over 90,000.
 - ✱ Comments are plain words: no `<` or `--` inside `<!-- -->`, and no `@` or `(` inside CSS comments.
 - Quote every attribute value.
 - **Composition.** Put the subject in the **right third and lower right**. The conversation text sits in the middle and the message box at the bottom, so keep the middle calm. Narrow windows crop from the left, so anything important must sit right of x≈1000.

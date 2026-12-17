@@ -18,7 +18,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCENES = ROOT / 'scenes'
 OUT = ROOT / 'hooks' / 'scenes.ts'
-MAX_LENGTH = 60_000
+MAX_LENGTH = 90_000
 
 FORBIDDEN = [
     (r'<image\b', 'embedded pictures (<image>)'),
