@@ -32,6 +32,25 @@ FORBIDDEN = [
     (r'`|\$\{', 'backticks or ${'),
 ]
 
+# Narrow windows crop the scene from the left, so the subject can fall off the
+# screen. In portrait, shrink everything except the background rectangle toward
+# the bottom right corner; the subject then fits. The subject sits in the right
+# third, so a scale of about 0.55 shows it whole on a phone.
+BACKDROP = re.compile(r'<rect width="1600" height="900"[^>]*/>')
+PORTRAIT_CSS = (
+    '<style>#pf{transform-origin:1600px 900px}'
+    '@media (max-aspect-ratio:4/5){#pf{transform:scale(.78)}}'
+    '@media (max-aspect-ratio:11/20){#pf{transform:scale(.55)}}</style>'
+)
+
+
+def fit_portrait(svg):
+    found = BACKDROP.search(svg)
+    if not found or not svg.endswith('</svg>'):
+        return svg
+    return svg[:found.end()] + PORTRAIT_CSS + '<g id="pf">' + svg[found.end():-len('</svg>')] + '</g></svg>'
+
+
 ID = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 
 
@@ -95,7 +114,7 @@ def main():
             for error in errors:
                 print(f'scenes/{folder.name}: {error}')
             continue
-        compiled[folder.name] = (svg, meta)
+        compiled[folder.name] = (fit_portrait(svg), meta)
         print(f'scenes/{folder.name}: ok ({len(svg)} characters)')
     if failed:
         print('Nothing written: fix the scenes above.')

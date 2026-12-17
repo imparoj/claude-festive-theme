@@ -45,7 +45,7 @@ The compiler enforces the ones marked ✱. The rest are up to you, and they matt
 - ✱ Pure vector. No `<image>`, fonts, links (`href`), scripts, `<foreignObject>`, external or `data:` URLs, CDATA, or event attributes. Keep the scene under 85,000 characters; the compiler refuses over 90,000.
 - ✱ Comments are plain words: no `<` or `--` inside `<!-- -->`, and no `@` or `(` inside CSS comments.
 - Quote every attribute value.
-- **Composition.** Put the subject in the **right third and lower right**. The conversation text sits in the middle and the message box at the bottom, so keep the middle calm. Narrow windows crop from the left, so anything important must sit right of x≈1000.
+- **Composition.** Put the subject in the **right third and lower right**. The conversation text sits in the middle and the message box at the bottom, so keep the middle calm. Narrow windows crop from the left, so anything important must sit right of x≈1000. The compiler also shrinks every scene toward the bottom right in portrait windows (everything after the first full-size background `<rect>`), so keep that `<rect>` first and the subject right of x≈850.
 - **Mostly dark.** Keep the background mostly dark, like the original scenes, so the app's text stays readable over it. A light scene needs a light `palette` (see below).
 - **Motion is slow and gentle.** Use CSS animations in the SVG's own `<style>`, with loops no faster than about 2 seconds. Nothing may flash: no spot may swing between light and dark, or between two colors, more than 3 times a second. No strobing and no fast sparkles.
 - **Reduced motion.** With animation removed, the scene must still look finished. Give every moving part a sensible resting place in the plain markup.
