@@ -52,7 +52,7 @@ def build(with_tree, with_santa):
         '<style>'
         '.fa{animation:fall linear infinite}'
         '@keyframes fall{from{transform:translateY(var(--a))}to{transform:translateY(calc(var(--a) + 960px))}}'
-        '.sw{animation:sway ease-in-out infinite alternate}'
+        '.sw{animation:sway ease-in-out infinite alternate}.sf{fill:url(#fk)}.sb{fill:url(#bk)}'
         '@keyframes sway{from{transform:translateX(-14px)}to{transform:translateX(14px)}}'
         '.tw{animation:tw 3.2s ease-in-out infinite}'
         '@keyframes tw{50%{opacity:.35}}'
@@ -82,9 +82,19 @@ def build(with_tree, with_santa):
     MX, MY, MR = 1170, 290, 106
     parts.append(f'<circle cx="{MX}" cy="{MY}" r="{MR*3.2}" fill="url(#halo)"/>')
     parts.append(f'<circle cx="{MX}" cy="{MY}" r="{MR}" fill="url(#moon)"/>')
-    # soft maria
-    for (dx, dy, r, o) in [(-28, -18, 22, .10), (18, 10, 30, .08), (-6, 34, 16, .09), (34, -30, 12, .07)]:
-        parts.append(f'<circle cx="{MX+dx}" cy="{MY+dy}" r="{r}" fill="#b9ae8a" opacity="{o}"/>')
+    moon = [f'<g transform="translate({MX} {MY})">']
+    # maria: irregular dark patches
+    for d in ('M-62 -44Q-44 -68 -16 -58Q4 -48 -10 -28Q-34 -14 -54 -24Q-68 -32 -62 -44Z',
+              'M24 -8Q52 -18 64 6Q66 30 42 36Q22 32 16 12Z',
+              'M-52 22Q-32 14 -18 34Q-22 56 -46 52Q-64 42 -52 22Z',
+              'M30 -66Q48 -72 58 -54Q50 -42 34 -46Z'):
+        moon.append(f'<path d="{d}" fill="#a99c74" opacity=".16"/>')
+    # craters: a faint ring with a lit rim on the upper left
+    for (x, y, r) in [(-20, 4, 9), (14, -34, 6), (46, 42, 8), (-70, 6, 5), (-6, 58, 7), (68, -26, 4), (-36, -6, 4)]:
+        moon.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#9d9170" fill-opacity=".1" stroke="#8a7f5e" stroke-opacity=".28" stroke-width="1"/>'
+                    f'<path d="M{x-r} {y}A{r} {r} 0 0 1 {x} {y-r}" fill="none" stroke="#fffbe6" stroke-opacity=".5" stroke-width="1.2"/>')
+    moon.append(f'<circle r="{MR-.8}" fill="none" stroke="#fff8dc" stroke-opacity=".3" stroke-width="1.6"/></g>')
+    parts.append(''.join(moon))
 
     # ---------- hills ----------
     def ridge(y0, amp, seed, step=80):
@@ -104,110 +114,152 @@ def build(with_tree, with_santa):
 
     parts.append(f'<path d="{ridge(700, 35, 3, 140)}" fill="url(#hill)" opacity=".55"/>')
     parts.append(f'<path d="{ridge(770, 25, 5, 110)}" fill="#2a4547" opacity=".8"/>')
+    # distant pines standing behind the snowfield, which hides their bases
+    prnd = random.Random(5)
+    pine_path = []
+    for i in range(24):
+        x = 40 + i * 66 + prnd.uniform(-20, 20)
+        if 1130 < x < 1520:
+            continue
+        h = prnd.uniform(46, 96)
+        w0, w1, w2 = h * .2, h * .3, h * .4
+        yb = 846
+        pts = [(0, -h), (-w0, -h * .62), (-w0 * .5, -h * .62), (-w1, -h * .3), (-w1 * .5, -h * .3), (-w2, 0),
+               (w2, 0), (w1 * .5, -h * .3), (w1, -h * .3), (w0 * .5, -h * .62), (w0, -h * .62)]
+        pine_path.append('M' + 'L'.join(f'{round(x + dx)} {round(yb + dy)}' for dx, dy in pts) + 'Z')
+    parts.append(f'<path d="{"".join(pine_path)}" fill="#10261f" opacity=".85"/>')
     parts.append(f'<path d="{ridge(835, 14, 9, 120)}" fill="url(#snowg)"/>')
 
     # ---------- tree ----------
     TX, TY = 1335, 470  # apex
     tree = [f'<g transform="translate({TX} {TY})">']
-    tree.append(f'<circle cx="0" cy="185" r="230" fill="url(#warm)" opacity=".18"/>')
-    tree.append('<path d="M-11 330L-13 378H13L11 330Z" fill="#3d2618"/>')
+    tree.append('<circle cx="0" cy="185" r="230" fill="url(#warm)" opacity=".18"/>')
+    # ground and shadows first, so the trunk and the presents stand on them
+    tree.append('<ellipse cx="0" cy="384" rx="205" ry="11" fill="#dfe9eb" opacity=".85"/>'
+                '<ellipse cx="0" cy="385" rx="130" ry="6" fill="#6f878c" opacity=".32"/>')
+    tree.append('<path d="M-12 330L-15 385H15L12 330Z" fill="#3d2618"/><path d="M-4 330L-6 385H0L0 330Z" fill="#5a3a24" opacity=".7"/>')
     tiers = [(0, 70, 42), (38, 120, 70), (82, 170, 96), (128, 222, 122), (176, 278, 148), (224, 338, 172)]
     rnd = random.Random(21)
-    tips = []
+
+    def bez(p0, c, p1, t):
+        u = 1 - t
+        return (u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1])
+
     for (yt, yb, w) in tiers:
         n = max(3, int(w / 22))
-        d = f'M0 {yt}'
-        # left edge with slight bough notches
-        d += f'Q{f(-w*.35)} {f(yt+(yb-yt)*.55)} {f(-w)} {f(yb)}'
         xs = [-w + (2 * w) * k / n for k in range(n + 1)]
+        d = f'M0 {yt}Q{f(-w*.35)} {f(yt+(yb-yt)*.55)} {f(-w)} {f(yb)}'
+        lit, shade = [], []
         for k in range(1, n + 1):
-            x0, x1 = xs[k - 1], xs[k]
-            mid = (x0 + x1) / 2
-            sag = rnd.uniform(9, 16)
-            d += f'Q{f(mid)} {f(yb - sag)} {f(x1)} {f(yb + rnd.uniform(-3, 3))}'
-            tips.append((x1, yb))
+            p0 = (xs[k - 1], yb)
+            p1 = (xs[k], yb + rnd.uniform(-3, 3))
+            c = ((p0[0] + p1[0]) / 2, yb - rnd.uniform(9, 16))
+            for j in range(1, 7):
+                x, y = bez(p0, c, p1, j / 6)
+                tip = j % 2 == 1
+                d += f'L{f(x)} {f(y + (3.4 if tip else -1))}'
+                if tip and rnd.random() < .6:  # a drooping needle spray under each tip
+                    (lit if x < 0 else shade).append(f'M{f(x)} {f(y+3)}l{f(rnd.uniform(-3,3))} {f(rnd.uniform(5,8))}')
         d += f'Q{f(w*.35)} {f(yt+(yb-yt)*.55)} 0 {yt}Z'
-        tree.append(f'<path d="{d}" fill="url(#pine)"/>')
-        tree.append(f'<path d="{d}" fill="url(#pineShade)"/>')
-        # needle texture strokes
+        tree.append(f'<path d="{d}" fill="url(#pine)"/><path d="{d}" fill="url(#pineShade)"/>')
+        # fronds: soft strokes running out and down from the trunk line
+        fl, fd = [], []
         for k in range(int(w / 9)):
-            sx = rnd.uniform(-w * .8, w * .8)
-            sy = yt + (yb - yt) * rnd.uniform(.45, .92)
-            if abs(sx) > w * (sy - yt) / (yb - yt) * .95:
-                continue
-            ln = rnd.uniform(8, 16)
-            dx = -ln if sx < 0 else ln
-            col = '#3f8a5c' if sx < 0 else '#123826'
-            tree.append(f'<path d="M{f(sx)} {f(sy)}l{f(dx*.6)} {f(ln*.55)}" stroke="{col}" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>')
-        # snow along the bough tips
+            side = -1 if k % 2 == 0 else 1
+            y0 = yt + (yb - yt) * rnd.uniform(.2, .7)
+            reach = w * (y0 - yt) / (yb - yt) * rnd.uniform(.5, .92)
+            seg = f'M{f(side*reach*.12)} {f(y0)}Q{f(side*reach*.55)} {f(y0+2)} {f(side*reach)} {f(y0+(yb-y0)*rnd.uniform(.35,.6))}'
+            (fl if side < 0 else fd).append(seg)
+        tree.append(f'<path d="{"".join(fl)}" fill="none" stroke="#6fb88a" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/>'
+                    f'<path d="{"".join(fd)}" fill="none" stroke="#06150e" stroke-opacity=".3" stroke-width="1.3" stroke-linecap="round"/>'
+                    f'<path d="{"".join(lit)}" fill="none" stroke="#5aa876" stroke-width="1.2" stroke-linecap="round"/>'
+                    f'<path d="{"".join(shade)}" fill="none" stroke="#0d2c1d" stroke-width="1.2" stroke-linecap="round"/>')
+        # rim light down the sunlit left edge
+        tree.append(f'<path d="M0 {yt}Q{f(-w*.35)} {f(yt+(yb-yt)*.55)} {f(-w)} {f(yb)}" fill="none" stroke="#8fd4a6" stroke-opacity=".3" stroke-width="1.4"/>')
+        # snow settled on the boughs
         for k in range(1, n + 1):
             x0, x1 = xs[k - 1], xs[k]
             mid = (x0 + x1) / 2
             if rnd.random() < .6:
                 a, b2 = x0 + rnd.uniform(4, 9), x1 - rnd.uniform(4, 9)
-                tree.append(f'<path d="M{f(a)} {f(yb-6)}Q{f(mid)} {f(yb-15)} {f(b2)} {f(yb-6)}Q{f(mid)} {f(yb-10)} {f(a)} {f(yb-6)}Z" fill="#dfe9ec" opacity=".5"/>')
+                tree.append(f'<path d="M{f(a)} {f(yb-6)}Q{f(mid)} {f(yb-15)} {f(b2)} {f(yb-6)}Q{f(mid)} {f(yb-10)} {f(a)} {f(yb-6)}Z" fill="#e8f1f3" opacity=".62"/>')
 
-    # lights along drooping garlands
+    # lights on drooping garlands, with the wire showing between the bulbs
     glows = ['warm', 'warm', 'red', 'warm', 'blue']
     li = 0
     for (yt, yb, w) in tiers[1:]:
         y0 = yt + (yb - yt) * .55
         wl = w * (y0 - 0) / yb * 1.02
+        pts = []
         for k in range(9):
             t = k / 8
-            x = -wl * .9 + 1.8 * wl * .9 * t
-            y = y0 + 14 * math.sin(math.pi * t) + (t - .5) * 10
+            pts.append((-wl * .9 + 1.8 * wl * .9 * t, y0 + 14 * math.sin(math.pi * t) + (t - .5) * 10))
+        tree.append('<path d="M' + 'L'.join(f'{f(x)} {f(y)}' for x, y in pts) + '" fill="none" stroke="#06150e" stroke-opacity=".7" stroke-width="1.1"/>')
+        for (x, y) in pts:
             g = glows[li % len(glows)]
             delay = f(rnd.uniform(0, 3.2))
-            tree.append(f'<g class="tw" style="animation-delay:-{delay}s"><circle cx="{f(x)}" cy="{f(y)}" r="11" fill="url(#{g})"/><circle cx="{f(x)}" cy="{f(y)}" r="2" fill="#fff8e1"/></g>')
+            tree.append(f'<g class="tw" style="animation-delay:-{delay}s"><circle cx="{f(x)}" cy="{f(y)}" r="11" fill="url(#{g})"/><circle cx="{f(x)}" cy="{f(y)}" r="2.2" fill="#fff8e1"/><circle cx="{f(x-.7)}" cy="{f(y-.7)}" r=".7" fill="#fff"/></g>')
             li += 1
-    # star
+    # star, with a faint lens cross
     tree.append('<circle cx="0" cy="-4" r="60" fill="url(#starglow)"/>')
+    tree.append('<path d="M0 -50V42M-48 -4H48" stroke="#fff3c4" stroke-opacity=".3" stroke-width=".8"/>')
     sp = []
     for k in range(10):
         a = -math.pi / 2 + k * math.pi / 5
         r = 20 if k % 2 == 0 else 8.5
         sp.append(f'{f(r*math.cos(a))} {f(-4 + r*math.sin(a))}')
     tree.append(f'<path d="M{"L".join(sp)}Z" fill="url(#gold)" stroke="#fff4c8" stroke-width=".8"/>')
-    # presents
+    # presents: a shadow, the box, a lit edge, ribbon and a bow with a knot
     def gift(x, y, w, h, fill, ribbon):
-        return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="url(#{fill})"/>'
-                f'<rect x="{x}" y="{y}" width="{w}" height="5" fill="#000" opacity=".12"/>'
-                f'<path d="M{x+w/2} {y}V{y+h}M{x} {y+h*.45}H{x+w}" stroke="{ribbon}" stroke-width="4"/>'
-                f'<path d="M{x+w/2} {y}q-12 -12 -14 -2q4 6 14 2q12 -12 14 -2q-4 6 -14 2Z" fill="{ribbon}"/>')
+        cx = x + w / 2
+        return (f'<ellipse cx="{cx}" cy="{y+h}" rx="{w*.62}" ry="3.5" fill="#1b2d31" opacity=".3"/>'
+                f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="url(#{fill})"/>'
+                f'<rect x="{x}" y="{y}" width="{w}" height="5" fill="#000" opacity=".14"/>'
+                f'<rect x="{x}" y="{y}" width="2" height="{h}" fill="#fff" opacity=".16"/>'
+                f'<path d="M{cx} {y}V{y+h}M{x} {y+h*.45}H{x+w}" stroke="{ribbon}" stroke-width="4"/>'
+                f'<path d="M{cx} {y}q-13 -13 -15 -2q4 7 15 2q13 -13 15 -2q-4 7 -15 2Z" fill="{ribbon}"/>'
+                f'<circle cx="{cx}" cy="{y}" r="2.4" fill="{ribbon}" stroke="#000" stroke-opacity=".18" stroke-width=".8"/>')
     tree.append(gift(-150, 340, 52, 40, 'boxR', '#f2c14e'))
     tree.append(gift(-92, 352, 40, 28, 'boxG', '#b8322b'))
     tree.append(gift(70, 336, 58, 44, 'boxB', '#eef5f6'))
     tree.append(gift(132, 356, 36, 24, 'boxR', '#eef5f6'))
-    tree.append('<ellipse cx="0" cy="382" rx="200" ry="10" fill="#dfe9eb" opacity=".8"/>')
     tree.append('</g>')
     if with_tree:
         parts.append(''.join(tree))
 
     # ---------- santa silhouette ----------
     INK = '#0a1712'
-    def deer(x, y, phase):
-        front = 'M16 4L28 12L33 10M13 5L22 16L27 17' if phase else 'M16 4L30 9L35 6M13 5L27 12L31 11'
-        back = 'M-16 4L-30 11L-35 10M-13 6L-26 15L-31 16' if phase else 'M-16 4L-28 13L-32 13M-13 6L-30 11L-34 9'
+
+    def deer(x, y, lead, phase):
+        # a galloping reindeer facing right, legs reaching out in front and behind
+        legs = ('M12 2L26 10L34 8M7 3L20 14L27 14M-20 3L-32 11L-39 9M-14 5L-27 15L-34 15' if phase == 0 else
+                'M12 2L28 7L36 3M7 3L24 12L31 11M-20 3L-30 13L-37 14M-14 5L-24 16L-31 17')
+        nose = '<circle cx="40.5" cy="-19" r="2.3" fill="#e0443e"/>' if lead else ''
         return (f'<g transform="translate({x} {y})">'
-                '<ellipse cx="0" cy="0" rx="21" ry="8.5"/>'
-                '<path d="M14 -4Q22 -12 27 -19L35 -19Q38 -17 35 -14L29 -12Q25 -5 19 4Z"/>'
-                '<path d="M-20 -3l-6 -3l2 5Z"/>'
-                f'<path d="{front}{back}" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-                '<path d="M29 -19Q26 -29 31 -36M28 -26L23 -30M30 -31L35 -34M32 -19Q36 -27 43 -29M37 -24L42 -22" fill="none" stroke="'
-                + INK + '" stroke-width="1.6" stroke-linecap="round"/>'
-                '</g>')
+                '<ellipse cx="-2" cy="-4" rx="22" ry="8"/><ellipse cx="-16" cy="-2" rx="10" ry="9"/>'
+                '<path d="M12 -11Q20 -14 23 -21L27 -15Q22 -6 16 -2Z"/>'
+                '<path d="M22 -20Q27 -26 34 -23L40 -20Q41 -17 37 -17L31 -16Q26 -13 22 -14Z"/>'
+                '<path d="M26 -25L24 -32L30 -26Z"/><path d="M-24 -8L-31 -13L-27 -5Z"/>'
+                f'<path d="{legs}" fill="none" stroke="{INK}" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>'
+                f'<path d="M25 -24Q22 -34 29 -43M24 -31L18 -35M26 -37L21 -42M28 -41L33 -44M24 -24Q30 -30 37 -31M32 -29L36 -26" fill="none" stroke="{INK}" stroke-width="1.7" stroke-linecap="round"/>'
+                + nose + '</g>')
 
     santa = (
-        f'<g transform="translate({MX-66} {MY+10})"><g class="fly"><g class="bob" fill="{INK}">'
-        '<path d="M-42 -6Q-46 -26 -32 -29Q-25 -29 -25 -20L-23 -6L18 -6Q26 -6 28 -16Q30 -23 37 -21Q34 -2 21 6L-31 6Q-42 6 -42 -6Z"/>'
-        f'<path d="M-38 14L26 14Q41 14 43 2Q44 -5 38 -5M-27 6L-27 14M10 6L10 14" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round"/>'
-        '<path d="M-29 -6Q-35 -21 -27 -31Q-20 -35 -16 -28Q-12 -20 -16 -6Z"/>'
-        '<path d="M-15 -6Q-17 -25 -5 -26Q7 -25 5 -6Z"/>'
-        '<circle cx="-5" cy="-31" r="5.5"/>'
-        '<path d="M-11 -33Q-6 -44 5 -41L7 -37Q0 -37 -1 -32Z"/><circle cx="8" cy="-37" r="2.2"/>'
-        f'<path d="M3 -19Q40 -12 70 -12M92 -14Q118 -18 140 -18" fill="none" stroke="{INK}" stroke-width=".9"/>'
-        + deer(72, -8, 0) + deer(140, -13, 1) +
+        f'<g transform="translate({MX-70} {MY+10})"><g class="fly"><g class="bob" fill="{INK}">'
+        # sleigh: body with a high curled back, front scroll, runner and supports
+        '<path d="M-46 -2Q-50 10 -40 15L22 15Q38 15 46 2Q49 -4 45 -9Q42 -13 38 -10Q37 -1 28 5L-31 5Q-39 5 -41 -3Z"/>'
+        '<path d="M-47 -4Q-52 -14 -45 -19Q-40 -21 -39 -15Z"/>'
+        f'<path d="M-56 25L38 25Q55 25 56 11Q57 3 49 1M-31 15L-33 25M1 15L1 25M27 15L29 25M40 -12Q48 -20 41 -23" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/>'
+        # the sack of presents, tied at the top and spilling gifts
+        '<path d="M-49 -6Q-55 -24 -40 -31Q-27 -34 -26 -20L-26 -6Z"/><path d="M-44 -30L-38 -36L-34 -29Z"/>'
+        '<rect x="-46" y="-39" width="9" height="8" transform="rotate(-14 -46 -39)"/><rect x="-37" y="-41" width="7" height="7" transform="rotate(10 -37 -41)"/>'
+        # Santa: coat, arm on the reins, head, beard and a tasselled cap
+        '<ellipse cx="-8" cy="-7" rx="12" ry="13"/>'
+        f'<path d="M0 -12L13 -14L26 -9" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<circle cx="-6" cy="-27" r="6.5"/><ellipse cx="-3" cy="-18" rx="5.5" ry="7"/>'
+        '<path d="M-13 -30Q-9 -43 2 -40Q11 -38 16 -29L11 -27Q9 -34 1 -34Q-6 -34 -7 -29Z"/><circle cx="16" cy="-27" r="2.8"/>'
+        f'<path d="M26 -9Q60 -10 78 -14M100 -14Q140 -14 156 -20" fill="none" stroke="{INK}" stroke-width=".9"/>'
+        + deer(84, -8, False, 0) + deer(166, -14, True, 1) +
         '</g></g></g>'
     )
     if with_santa:
@@ -232,7 +284,7 @@ def build(with_tree, with_santa):
             o = random.uniform(*oo)
             snow.append(
                 f'<g class="fa" style="--a:{f(-y-20)}px;animation-duration:{f(dur)}s;animation-delay:-{f(delay)}s">'
-                f'<circle class="sw" cx="{f(x)}" cy="{f(y)}" r="{f(r)}" fill="url(#{fill})" opacity="{f(o)}" style="animation-duration:{f(sdur)}s;animation-delay:-{f(sdel)}s"/></g>'
+                f'<circle class="sw {'sb' if fill == 'bk' else 'sf'}" cx="{f(x)}" cy="{f(y)}" r="{f(r)}" opacity="{f(o)}" style="animation-duration:{f(sdur)}s;animation-delay:-{f(sdel)}s"/></g>'
             )
     parts.append(''.join(snow))
 
