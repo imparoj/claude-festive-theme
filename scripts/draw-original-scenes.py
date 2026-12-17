@@ -28,6 +28,7 @@ def build(with_tree, with_santa):
         '<radialGradient id="moon" cx=".42" cy=".4" r=".65">'
         '<stop offset="0" stop-color="#fffbea"/><stop offset=".7" stop-color="#f3ecd2"/><stop offset="1" stop-color="#dcd3b4"/>'
         '</radialGradient>'
+        '<linearGradient id="mw" gradientUnits="userSpaceOnUse" x1="800" y1="253" x2="840" y2="367"><stop offset="0" stop-color="#cfe3ff" stop-opacity="0"/><stop offset=".5" stop-color="#cfe3ff" stop-opacity=".05"/><stop offset="1" stop-color="#cfe3ff" stop-opacity="0"/></linearGradient>'
         '<radialGradient id="halo"><stop offset="0" stop-color="#f6f0d8" stop-opacity=".35"/><stop offset=".45" stop-color="#f6f0d8" stop-opacity=".1"/><stop offset="1" stop-color="#f6f0d8" stop-opacity="0"/></radialGradient>'
         '<radialGradient id="fk"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
         '<radialGradient id="bk"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".6" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
@@ -52,7 +53,7 @@ def build(with_tree, with_santa):
         '<style>'
         '.fa{animation:fall linear infinite}'
         '@keyframes fall{from{transform:translateY(var(--a))}to{transform:translateY(calc(var(--a) + 960px))}}'
-        '.sw{animation:sway ease-in-out infinite alternate}.sf{fill:url(#fk)}.sb{fill:url(#bk)}'
+        '.sw{animation:sway ease-in-out infinite alternate}.s1{animation-duration:4s}.s2{animation-duration:5.2s}.s3{animation-duration:6.4s}.s4{animation-duration:7.6s}.sf{fill:url(#fk)}.sb{fill:url(#bk)}'
         '@keyframes sway{from{transform:translateX(-14px)}to{transform:translateX(14px)}}'
         '.tw{animation:tw 3.2s ease-in-out infinite}'
         '@keyframes tw{50%{opacity:.35}}'
@@ -75,10 +76,10 @@ def build(with_tree, with_santa):
         o = random.uniform(.35, .85)
         cls = ' class="st"' if i % 4 == 0 else ''
         d = f' style="animation-delay:-{f(random.uniform(0,5))}s"' if cls else ''
-        stars.append(f'<circle{cls} cx="{f(x)}" cy="{f(y)}" r="{r}" fill="#fff" opacity="{f(o)}"{d}/>')
-    parts.append('<g>' + ''.join(stars) + '</g>')
+        stars.append(f'<circle{cls} cx="{f(x)}" cy="{f(y)}" r="{r}" opacity="{f(o)}"{d}/>')
+    parts.append('<g fill="#fff">' + ''.join(stars) + '</g>')
     sr = random.Random(33)
-    parts.append('<path d="M-40 560Q420 300 900 150T1700 -40L1700 60Q1100 190 640 380T-40 660Z" fill="#cfe3ff" opacity=".02"/>')
+    parts.append('<path d="M-40 560Q420 300 900 150T1700 -40L1700 60Q1100 190 640 380T-40 660Z" fill="url(#mw)"/>')
     parts.append('<g fill="#fff">' + ''.join(
         f'<circle cx="{f(sr.uniform(0, W))}" cy="{f(sr.uniform(0, 640))}" r=".5" opacity="{f(sr.uniform(.2, .6))}"/>' for _ in range(140)) + '</g>')
     big = []
@@ -232,19 +233,19 @@ def build(with_tree, with_santa):
             li += 1
     for (yt, yb, w) in tiers:
         cl = []
-        for _ in range(int(w / 8)):
-            yy = rnd.uniform(yt + (yb - yt) * .25, yb - 6)
+        for _ in range(int(w / 5)):
+            yy = rnd.uniform(yb - (yb - yt) * .32, yb - 8)
             lim = w * (yy - yt) / (yb - yt) * .95
             x = rnd.uniform(-lim, lim)
-            cl.append(f'M{f(x)} {f(yy)}l{f(rnd.uniform(-5,-2))} {f(rnd.uniform(4,7))}M{f(x)} {f(yy)}l0 {f(rnd.uniform(5,8))}M{f(x)} {f(yy)}l{f(rnd.uniform(2,5))} {f(rnd.uniform(4,7))}')
-        tree.append(f'<path d="{"".join(cl)}" fill="none" stroke="#0a2517" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"/>')
+            cl.append(f'M{f(x)} {f(yy)}l{f(rnd.uniform(-3,-1))} {f(rnd.uniform(3,5))}M{f(x)} {f(yy)}l0 {f(rnd.uniform(4,6))}M{f(x)} {f(yy)}l{f(rnd.uniform(1,3))} {f(rnd.uniform(3,5))}')
+        tree.append(f'<path d="{"".join(cl)}" fill="none" stroke="#0a2517" stroke-opacity=".32" stroke-width=".8" stroke-linecap="round"/>')
     tree.append('<path d="M-9 335V384M-3 332V385M4 334V384M9 337V383" stroke="#24150c" stroke-opacity=".55" stroke-width="1"/>')
     for (x, y, c) in [(-62, 150, '#d6423a'), (48, 120, '#e7b94a'), (-96, 255, '#4a86c9'), (100, 232, '#d6423a'), (-30, 296, '#e7b94a'), (34, 300, '#4a86c9'), (-14, 190, '#4a86c9'), (14, 86, '#d6423a')]:
-        tree.append(f'<circle cx="{x}" cy="{y+5}" r="7.5" fill="{c}"/><circle cx="{x}" cy="{y+5}" r="7.5" fill="url(#boxG)" opacity=".0"/>'
+        tree.append(f'<circle cx="{x}" cy="{y+5}" r="7.5" fill="{c}"/>'
                     f'<path d="M{x-2} {y-2}h4v3h-4Z" fill="#c9a24a"/><circle cx="{x-2.6}" cy="{y+2.4}" r="2" fill="#fff" opacity=".55"/><path d="M{x-6} {y+8}A7 7 0 0 0 {x+6} {y+8}" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="1.6"/>')
     # star, with a faint lens cross
     tree.append('<circle cx="0" cy="-4" r="60" fill="url(#starglow)"/>')
-    tree.append('<path d="M0 -50V42M-48 -4H48" stroke="#fff3c4" stroke-opacity=".3" stroke-width=".8"/>')
+    tree.append('<path d="M0 -50V16M-48 -4H48" stroke="#fff3c4" stroke-opacity=".3" stroke-width=".8"/>')
     sp = []
     for k in range(10):
         a = -math.pi / 2 + k * math.pi / 5
@@ -329,7 +330,7 @@ def build(with_tree, with_santa):
             o = random.uniform(*oo)
             snow.append(
                 f'<g class="fa" style="--a:{f(-y-20)}px;animation-duration:{f(dur)}s;animation-delay:-{f(delay)}s">'
-                f'<circle class="sw {'sb' if fill == 'bk' else 'sf'}" cx="{f(x)}" cy="{f(y)}" r="{f(r)}" opacity="{f(o)}" style="animation-duration:{f(sdur)}s;animation-delay:-{f(sdel)}s"/></g>'
+                f'<circle class="sw s{random.randint(1,4)} {'sb' if fill == 'bk' else 'sf'}" cx="{f(x)}" cy="{f(y)}" r="{f(r)}" opacity="{f(o)}" style="animation-delay:-{f(sdel)}s"/></g>'
             )
     parts.append(''.join(snow))
 
